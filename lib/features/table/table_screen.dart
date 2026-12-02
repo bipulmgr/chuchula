@@ -79,6 +79,10 @@ class _TableScreenState extends ConsumerState<TableScreen>
   String? _banner;
   Timer? _bannerTimer;
   bool _showSummary = false;
+
+  /// The match is over and the player has seen the points of its last
+  /// round, so the match result shows.
+  bool _matchRoundSeen = false;
   Timer? _summaryTimer;
   Timer? _autoPlayTimer;
   bool _reportedFinish = false;
@@ -193,6 +197,7 @@ class _TableScreenState extends ConsumerState<TableScreen>
       _groups = v.myArrangement?.groups ?? _split(v.myHand);
       _undo.clear();
       _showSummary = false;
+      _matchRoundSeen = false;
       _summaryTimer?.cancel();
       if (v.phase == GamePhase.arranging && !_reducedMotion) {
         _lastDealTick = -1;
@@ -343,7 +348,9 @@ class _TableScreenState extends ConsumerState<TableScreen>
   }
 
   void _celebrate(PlayerView v) {
-    if (v.phase == GamePhase.matchOver && v.result != null) {
+    if (v.phase == GamePhase.matchOver &&
+        v.result != null &&
+        !_showMatchRound(v)) {
       audio.play(v.result!.winnerSeat == v.mySeat ? Sfx.win : Sfx.lose);
       audio.haptic(HapticKind.heavy);
       return;
@@ -830,7 +837,30 @@ class _TableScreenState extends ConsumerState<TableScreen>
               ),
             ),
           ),
-        if (_showSummary && v.phase == GamePhase.matchOver && v.result != null)
+        // The round that ended the match shows its points first, then the
+        // match result.
+        if (_showSummary && _showMatchRound(v))
+          Positioned.fill(
+            child: ColoredBox(
+              color: Colors.black.withValues(alpha: 0.45),
+              child: RoundSummaryPanel(
+                view: v,
+                theme: theme,
+                reducedMotion: reduced,
+                matchOver: true,
+                onNext: () {
+                  audio.play(Sfx.button);
+                  setState(() => _matchRoundSeen = true);
+                  _celebrate(v);
+                },
+                onPointsTable: () => showPointsTable(context, v, theme),
+              ),
+            ),
+          ),
+        if (_showSummary &&
+            !_showMatchRound(v) &&
+            v.phase == GamePhase.matchOver &&
+            v.result != null)
           Positioned.fill(
             child: ColoredBox(
               color: Colors.black.withValues(alpha: 0.55),
@@ -853,6 +883,16 @@ class _TableScreenState extends ConsumerState<TableScreen>
       ],
     );
   }
+
+  /// Whether the round that ended the match is still to be shown, before
+  /// the match result. A deal that holds all thirteen ranks has no round
+  /// to show.
+  bool _showMatchRound(PlayerView v) =>
+      !_matchRoundSeen &&
+      v.phase == GamePhase.matchOver &&
+      v.result != null &&
+      v.result!.reason != MatchEndReason.instantWin &&
+      v.lastRound != null;
 
   /// Whether this player is still arranging (not Ready and not shown).
   bool _arranging(PlayerView v) =>
@@ -1175,31 +1215,60 @@ class _TopBar extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              decoration: chip,
-              child: Text(
-                board == null
-                    ? l.targetScore(view.targetScore)
-                    : '${l.targetScore(view.targetScore)} · '
-                          '${l.boardChip(CashPoints.boardLabel(board!))}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: theme.onSurface),
+          const SizedBox(width: 6),
+          // The target (and the cash board) in a short form that fits a
+          // phone; it shrinks rather than cut off on the narrowest screens.
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Tooltip(
+                message: l.targetScore(view.targetScore),
+                child: Container(
+                  key: const Key('targetChip'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: chip,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          l.targetChip(view.targetScore),
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: theme.onSurface,
+                          ),
+                        ),
+                        if (board != null)
+                          Text(
+                            l.boardChip(CashPoints.boardLabel(board!)),
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: theme.accentSoft,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
-          const Spacer(),
           IconButton(
             key: const Key('pointsTableButton'),
             tooltip: l.pointsTable,
+            visualDensity: VisualDensity.compact,
             onPressed: onPoints,
             icon: Icon(Icons.leaderboard, color: theme.accentSoft),
           ),
           IconButton(
             tooltip: l.rules,
+            visualDensity: VisualDensity.compact,
             onPressed: onRules,
             icon: Icon(Icons.menu_book, color: theme.accentSoft),
           ),

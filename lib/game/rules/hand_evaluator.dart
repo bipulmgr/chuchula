@@ -210,36 +210,38 @@ class HandEvaluator {
     });
   }
 
-  /// Strength of the best three cards in a 3- or 4-card group, valued as
-  /// a 3-card hand. A player's own 4-card group is held against their
-  /// 3-card groups this way (A-J-8-7 of one suit counts as the color
-  /// A-J-8), while against other players it plays as a full 4-card hand.
+  /// Rank strength (suits ignored) of the best three cards in a 3- or
+  /// 4-card group, valued as a 3-card hand. A player's own 4-card group is
+  /// held against their 3-card groups this way, for every kind of hand
+  /// (A-J-8-7 of one suit counts as the color A-J-8, 3-4-5-6 as the run
+  /// 4-5-6), while against other players it plays as a full 4-card hand.
   static int bestThreeStrength(List<PlayingCard> cards) {
-    if (cards.length == 3) return evaluate(cards).strength;
+    if (cards.length == 3) return evaluate(cards).rankStrength;
     var best = -1;
     for (var skip = 0; skip < cards.length; skip++) {
       final s = evaluate([
         for (var i = 0; i < cards.length; i++)
           if (i != skip) cards[i],
-      ]).strength;
+      ]).rankStrength;
       if (s > best) best = s;
     }
     return best;
   }
 
-  /// True when the 4-card group, by its best three cards, is weaker than
-  /// every 3-card group.
+  /// True when the 4-card group, by its best three cards, is no stronger
+  /// than any 3-card group. Equal ranks are allowed (3-4-5-6 may sit
+  /// under a 4-5-6 run); suits never count here.
   static bool fourCardIsWeakest(List<List<PlayingCard>> groups) {
     final quads = groups.where((g) => g.length == 4).toList();
     if (quads.length != 1) return true;
     final q = bestThreeStrength(quads.single);
     return groups
         .where((g) => g.length == 3)
-        .every((g) => evaluate(g).strength > q);
+        .every((g) => evaluate(g).rankStrength >= q);
   }
 
   /// An arrangement of [hand] (13 cards) whose 4-card group (by its best
-  /// three cards) is weaker than all three 3-card groups, in play order,
+  /// three cards) is no stronger than any 3-card group, in play order,
   /// or null if the hand has none. Tries the weakest 4-card groups first,
   /// so this is usually immediate.
   static List<List<PlayingCard>>? fourCardWeakestArrangement(
@@ -254,7 +256,7 @@ class HandEvaluator {
             hand[a],
             hand[b],
             hand[c],
-          ]).strength;
+          ]).rankStrength;
         }
       }
     }
@@ -292,7 +294,7 @@ class HandEvaluator {
       for (var x = 1; x < 9; x++) {
         for (var y = x + 1; y < 9; y++) {
           final t1 = (1 << first) | (1 << rest[x]) | (1 << rest[y]);
-          if (s3[t1]! <= qs) continue;
+          if (s3[t1]! < qs) continue;
           final left = [
             for (final i in rest)
               if (t1 & (1 << i) == 0) i,
@@ -300,12 +302,12 @@ class HandEvaluator {
           for (var u = 1; u < 6; u++) {
             for (var v = u + 1; v < 6; v++) {
               final t2 = (1 << left[0]) | (1 << left[u]) | (1 << left[v]);
-              if (s3[t2]! <= qs) continue;
+              if (s3[t2]! < qs) continue;
               var t3 = 0;
               for (final i in left) {
                 if (t2 & (1 << i) == 0) t3 |= 1 << i;
               }
-              if (s3[t3]! <= qs) continue;
+              if (s3[t3]! < qs) continue;
               return playOrder([
                 cardsOf(t1),
                 cardsOf(t2),

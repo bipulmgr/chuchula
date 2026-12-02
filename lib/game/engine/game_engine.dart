@@ -576,6 +576,23 @@ class ChuchulaGameEngine {
       phase: GamePhase.roundOver,
       history: [...state.history, rr],
     );
+    // Whoever reaches the target first, group by group, wins: a seat that
+    // gets there in an early group beats one that passes it later on.
+    final early = RoundScorer.reachedBeforeLastGroup(
+      scores: state.scores,
+      groupWinners: state.groupWinners,
+      rules: state.rules,
+    );
+    if (early != null) {
+      return next.copyWith(
+        phase: GamePhase.matchOver,
+        result: () => MatchResult(
+          winnerSeat: early,
+          reason: MatchEndReason.targetReached,
+          finalScores: scores,
+        ),
+      );
+    }
     if (doubleRun != null) {
       // A double run in the last group wins the whole match.
       return next.copyWith(

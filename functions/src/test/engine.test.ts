@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { arrangeHand, botMove } from '../engine/bot';
 import { cardCode, fullDeck, parseCards } from '../engine/card';
-import { ChuchulaEngine, InvalidMoveError, dealHands, secureDecks } from '../engine/engine';
+import { ChuchulaEngine, InvalidMoveError, dealHands, reachedBeforeLastGroup, secureDecks } from '../engine/engine';
 import { evaluate, fourCardIsWeakest } from '../engine/evaluator';
 import { GameState, SeatInfo, parseMove, playerView } from '../engine/state';
 
@@ -160,6 +160,19 @@ describe('engine', () => {
     const groups = ['KS KH KD', 'QS QH QD', 'AH JH 9H', 'AC JC 8C 7C'].map(parseCards);
     assert.ok(fourCardIsWeakest(groups));
     assert.ok(!fourCardIsWeakest(['KS KH KD', 'QS QH QD', 'AH JH 7H', 'AC JC 8C 7C'].map(parseCards)));
+  });
+
+  it('allows a 4-card group whose best three equal a 3-card group, whatever the suits', () => {
+    // Run 3-4-5-6 counts as 4-5-6, equal to the 3-card run 4-5-6.
+    assert.ok(fourCardIsWeakest(['QH KC AC', '4D 5S 6C', 'JS JC JH', '3S 4H 5C 6D'].map(parseCards)));
+    assert.ok(fourCardIsWeakest(['KS KH KD', 'QS QH QD', 'AH JH 9H', 'AC JC 9C 2C'].map(parseCards)));
+    assert.ok(!fourCardIsWeakest(['QH KC AC', '4D 5S 6C', 'JS JC JH', '4S 5H 6D 7C'].map(parseCards)));
+  });
+
+  it('the first to reach the target during a round wins', () => {
+    const rules = new ChuchulaEngine().startGame({ matchId: 'm', seats }).rules;
+    assert.equal(reachedBeforeLastGroup([18, 19, 0, 0], [1, 0, 0, 0], rules), 1);
+    assert.equal(reachedBeforeLastGroup([17, 19, 0, 0], [0, 0, 2, 1], rules), null);
   });
 
   it('a double run in the last group wins the match', () => {

@@ -4,6 +4,14 @@
 
 First version.
 
+- The 4-card group check against your own 3-card groups uses only its
+  best three cards and ignores suits, so an equal group is allowed (a
+  4-card run 3-4-5-6 may sit under a 3-card run 4-5-6).
+- The first player to reach 20 during a round wins, counting group by
+  group, not whoever has most points when the round ends.
+- When a round ends the match (a special hand, the target, a double run),
+  its points show first, then the match result.
+- The "First to 20" chip in the top bar no longer gets cut off on phones.
 - Equal groups: when two or more players play groups of the same ranks,
   the one who played last of them wins the group (suits no longer
   decide). Same for equal double runs in the last group.

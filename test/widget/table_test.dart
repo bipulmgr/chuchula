@@ -433,6 +433,62 @@ void main() {
     await session.dispose();
   });
 
+  testWidgets('a special hand that wins the match shows the round points '
+      'first, then the match result', (tester) async {
+    // Seat 0 on 18 holds four aces: showing them (+4) reaches the target.
+    final deal = [
+      'AC AS AD AH 2C 3C 4C 5C 6C 7C 8C 9C 2D',
+      'KH QH JH 10H 9H 3H 2H 3S 4S 5S 6S 7S 8S',
+      'KD QD JD 10D 9D 8D 6D 5D 2S 8H 10S KS 4D',
+    ];
+    final engine = fixedEngine([deckFor(deal), deckFor(deal)]);
+    final session = AuthorityGameSession(
+      engine: engine,
+      initialState: start(engine).copyWith(scores: [18, 0, 0, 0]),
+      localSeat: 0,
+      bots: {for (var s = 1; s < 4; s++) s: const MediumBot()},
+      timing: const BotTiming.instant(),
+      botRunner: inlineBotRunner,
+    );
+    await pumpApp(tester, home: TableScreen(session: session));
+    await _settle(tester);
+    await tester.tap(find.byKey(const Key('showIconButton')));
+    await _settle(tester);
+    await tester.tap(find.byKey(const Key('show-fourOfAKind')));
+    await _settle(tester);
+    await _settle(tester);
+    final v = session.view.value!;
+    expect(v.phase, GamePhase.matchOver);
+    expect(v.result!.winnerSeat, 0);
+    // The round's points come first.
+    expect(find.text('Round 1 results'), findsOneWidget);
+    expect(find.byType(MatchOverPanel), findsNothing);
+    await tester.tap(find.byKey(const Key('seeMatchResultButton')));
+    await _settle(tester);
+    expect(find.byType(MatchOverPanel), findsOneWidget);
+    expect(find.text('Round 1 results'), findsNothing);
+    await session.dispose();
+  });
+
+  testWidgets('the target chip fits a phone top bar', (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final session = _session();
+    await pumpApp(tester, home: TableScreen(session: session));
+    await _settle(tester);
+    expect(find.text('First to 20 pts'), findsOneWidget);
+    final chip = tester.getRect(find.byKey(const Key('targetChip')));
+    final text = tester.getRect(find.text('First to 20 pts'));
+    // Shown whole, at full size, inside its chip.
+    // The chip gets the free width of the bar (the old layout split it
+    // with an empty spacer and cut the text off), and the text is whole.
+    expect(chip.width, greaterThan(95));
+    expect(text.left, greaterThanOrEqualTo(chip.left));
+    expect(text.right, lessThanOrEqualTo(chip.right));
+    await session.dispose();
+  });
+
   testWidgets('ready, groups reveal by themselves, and the round is scored', (
     tester,
   ) async {

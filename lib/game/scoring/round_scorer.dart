@@ -63,6 +63,27 @@ class RoundScorer {
     return points;
   }
 
+  /// Seat that reaches the target part-way through a round, counting the
+  /// groups in the order they were won, before the last group: the first
+  /// to reach it wins at once, even if another seat ends the round with
+  /// more points. Null if nobody gets there before the last group (the
+  /// last group, the sweep and any bonuses are then settled together by
+  /// [matchWinner]). Exact targets are only settled at the end of a round.
+  static int? reachedBeforeLastGroup({
+    required List<int> scores,
+    required List<int> groupWinners,
+    required RuleConfig rules,
+  }) {
+    if (rules.targetIsExact) return null;
+    final running = List<int>.of(scores);
+    for (var g = 0; g < groupWinners.length && g < kGroupCount - 1; g++) {
+      final w = groupWinners[g];
+      running[w] += rules.groupWinPoints;
+      if (running[w] >= rules.targetScore) return w;
+    }
+    return null;
+  }
+
   /// Decides whether the match is over after a round.
   ///
   /// Returns the winning seat, or null to keep playing. When several seats

@@ -18,11 +18,13 @@ interpretations**. Each one is a switch in
    tapping) a group's label. Press **Ready** to lock the arrangement.
 3. **Order.** The three 3-card groups are played **strongest first**
    (groups 1 to 3), and the **4-card group is always played last** (group
-   4). The 4-card group must be the player's **weakest** group: weaker
-   than each of the three 3-card groups. For this check the 4-card group
-   counts as its **best three cards** (a 4-card color A-J-8-7 counts as
-   the color A-J-8, so it may sit under a 3-card color A-J-9; the same for
-   a double pair or a 4-card run). Against other players it still plays
+   4). The 4-card group must be the player's **weakest** group: no
+   stronger than any of the three 3-card groups. For this check the 4-card
+   group counts as its **best three cards**, and suits do not count, so an
+   equal group is allowed (a 4-card color A-J-8-7 counts as the color
+   A-J-8, so it may sit under a 3-card color A-J-9; a 4-card run 3-4-5-6
+   counts as 4-5-6, so it may sit under a 3-card run 4-5-6; the same for
+   pairs, high cards and every other hand). Against other players it still plays
    as a full 4-card hand. The app puts the groups in this
    order when Ready is pressed, and refuses Ready (as do the engine and
    server) while the 4-card group is stronger than a 3-card group. Only a
@@ -137,8 +139,13 @@ Details *(interim)*:
 
 ## Winning *(interim)*
 
-- The first player to reach **20 or more** wins.
-- If several players pass 20 in the same round, the highest total wins.
+- The first player to reach **20 or more** wins. Points count group by
+  group, in play order: a player on 19 who wins group 1 reaches 20 first
+  and wins, even if a player on 18 wins groups 2 to 4 and ends on 21.
+- If several players pass 20 only at the end of a round (with the last
+  group, a sweep or a special hand), the highest total wins.
+- The round that ends the match shows its points first; the match result
+  follows.
 - If the highest totals are tied, another round is played.
 - As a safety valve the match stops after 100 rounds (highest score wins).
 
