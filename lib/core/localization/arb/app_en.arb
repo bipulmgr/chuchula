@@ -95,6 +95,14 @@
   "mediumDesc": "Balanced bots that weigh every combination.",
   "hardDesc": "Bots that model what opponents are likely to hold.",
   "targetScore": "First to {target} points wins",
+  "targetChip": "First to {target} pts",
+  "@targetChip": {
+    "placeholders": {
+      "target": {
+        "type": "int"
+      }
+    }
+  },
   "@targetScore": {
     "placeholders": {
       "target": {
@@ -261,6 +269,7 @@
     }
   },
   "nextRound": "Next round",
+  "seeMatchResult": "See match result",
   "waitingForHost": "Waiting for the host to deal…",
   "total": "Total",
   "thisRound": "This round",

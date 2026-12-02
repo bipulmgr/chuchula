@@ -796,6 +796,60 @@ void main() {
       expect(RoundScorer.applyTarget(18, 2, exact), 2);
     });
 
+    test('the first to reach the target during a round wins', () {
+      final r = RuleConfig.standard;
+      // Bipul's case: seat 1 on 19 wins group 1 and reaches 20 there; seat 0
+      // on 18 wins the other three groups and ends on 21, but too late.
+      expect(
+        RoundScorer.reachedBeforeLastGroup(
+          scores: [18, 19, 0, 0],
+          groupWinners: [1, 0, 0, 0],
+          rules: r,
+        ),
+        1,
+      );
+      // Nobody gets there before the last group: settled at round end.
+      expect(
+        RoundScorer.reachedBeforeLastGroup(
+          scores: [17, 19, 0, 0],
+          groupWinners: [0, 0, 2, 1],
+          rules: r,
+        ),
+        isNull,
+      );
+      expect(
+        RoundScorer.reachedBeforeLastGroup(
+          scores: [18, 0, 0, 0],
+          groupWinners: [0, 3, 0, 0],
+          rules: r,
+        ),
+        0,
+      );
+
+      final e = fixedEngine([
+        deckFor([
+          'KS KH KD QS QH QD JS JH JD 10S 10H 10D 10C',
+          'AS AH AD 2C 3C 5D 2H 4S 7D 6C 8H 9S 3D',
+        ]),
+      ]);
+      var s = start(e);
+      s = s.copyWith(scores: [18, 19, 0, 0]);
+      s = arrangeAll(
+        e,
+        s,
+        custom: const {
+          0: 'KS KH KD QS QH QD JS JH JD 10S 10H 10D 10C',
+          1: 'AS AH AD 2C 3C 5D 2H 4S 7D 6C 8H 9S 3D',
+        },
+      );
+      s = playRound(e, s);
+      expect(s.groupWinners, [1, 0, 0, 0]);
+      expect(s.scores.take(2), [21, 20]);
+      expect(s.phase, GamePhase.matchOver);
+      expect(s.result!.winnerSeat, 1);
+      expect(s.result!.reason, MatchEndReason.targetReached);
+    });
+
     test('rounds continue until the target and dealer rotates', () {
       final e = ChuchulaGameEngine(random: SeededRandomSource(11));
       var s = start(e);

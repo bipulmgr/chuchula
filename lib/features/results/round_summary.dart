@@ -24,6 +24,7 @@ class RoundSummaryPanel extends StatelessWidget {
     required this.onNext,
     required this.reducedMotion,
     this.onPointsTable,
+    this.matchOver = false,
   });
 
   final PlayerView view;
@@ -33,6 +34,10 @@ class RoundSummaryPanel extends StatelessWidget {
   final VoidCallback? onNext;
   final bool reducedMotion;
   final VoidCallback? onPointsTable;
+
+  /// This round ended the match: the button goes on to the match result
+  /// instead of dealing the next round.
+  final bool matchOver;
 
   @override
   Widget build(BuildContext context) {
@@ -109,10 +114,12 @@ class RoundSummaryPanel extends StatelessWidget {
                   const SizedBox(height: 10),
                 if (onNext != null)
                   GoldButton(
-                    key: const Key('nextRoundButton'),
+                    key: Key(
+                      matchOver ? 'seeMatchResultButton' : 'nextRoundButton',
+                    ),
                     theme: theme,
-                    label: l.nextRound,
-                    icon: Icons.style,
+                    label: matchOver ? l.seeMatchResult : l.nextRound,
+                    icon: matchOver ? Icons.emoji_events : Icons.style,
                     onPressed: onNext,
                   )
                 else

@@ -376,6 +376,14 @@ export class ChuchulaEngine {
     const rr = { ...resolveRound(state), doubleRunSeat: doubleRun };
     const scores = state.scores.map((s, i) => s + rr.points[i]);
     let next = bump(state, { scores, phase: 'roundOver', history: [...state.history, rr] });
+    // Whoever reaches the target first, group by group, wins.
+    const early = reachedBeforeLastGroup(state.scores, state.groupWinners, state.rules);
+    if (early !== null) {
+      return bump(next, {
+        phase: 'matchOver',
+        result: { winnerSeat: early, reason: 'targetReached', finalScores: scores },
+      });
+    }
     if (doubleRun !== null) {
       // A double run in the last group wins the whole match.
       return bump(next, {
@@ -436,6 +444,22 @@ function scoreSeat(seat: number, groupWinners: number[], bonuses: Bonus[], rules
 
 function applyTarget(current: number, points: number, rules: RuleConfig): number {
   return rules.targetIsExact && current + points > rules.targetScore ? 0 : points;
+}
+
+/**
+ * Seat that reaches the target part-way through a round, counting groups in
+ * the order they were won, before the last group; null if nobody does. Exact
+ * targets are only settled at the end of a round.
+ */
+export function reachedBeforeLastGroup(scores: number[], groupWinners: number[], rules: RuleConfig): number | null {
+  if (rules.targetIsExact) return null;
+  const running = [...scores];
+  for (let g = 0; g < groupWinners.length && g < GROUP_COUNT - 1; g++) {
+    const w = groupWinners[g];
+    running[w] += rules.groupWinPoints;
+    if (running[w] >= rules.targetScore) return w;
+  }
+  return null;
 }
 
 export function matchWinner(scores: number[], rules: RuleConfig): number | null {

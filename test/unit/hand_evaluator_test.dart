@@ -203,7 +203,7 @@ void main() {
     );
     expect(
       HandEvaluator.bestThreeStrength(parseCards('AC JC 8C 7C')),
-      HandEvaluator.evaluate(parseCards('AC JC 8C')).strength,
+      HandEvaluator.evaluate(parseCards('AC JC 8C')).rankStrength,
     );
     // The same for a double pair (best three: a pair) and a run.
     expect(
@@ -223,6 +223,41 @@ void main() {
         g(['KS QH JD', 'QS JH 10D', '9S 8H 7C', '8D 7S 6H 5C']),
       ),
       isTrue, // run 8-7-6 under the run 9-8-7
+    );
+    // Bipul's screenshot: the 4-card run 3-4-5-6 counts as the run 4-5-6,
+    // equal to the 4-5-6 run in a 3-card group. Equal is allowed, whatever
+    // the suits.
+    expect(
+      HandEvaluator.fourCardIsWeakest(
+        g(['QH KC AC', '4D 5S 6C', 'JS JC JH', '3S 4H 5C 6D']),
+      ),
+      isTrue,
+    );
+    // Equal colors, pairs and high cards are allowed too.
+    expect(
+      HandEvaluator.fourCardIsWeakest(
+        g(['KS KH KD', 'QS QH QD', 'AH JH 9H', 'AC JC 9C 2C']),
+      ),
+      isTrue,
+    );
+    expect(
+      HandEvaluator.fourCardIsWeakest(
+        g(['KS KH KD', 'QS QH QD', '9S 9H 5C', '9D 9C 5H 2S']),
+      ),
+      isTrue,
+    );
+    expect(
+      HandEvaluator.fourCardIsWeakest(
+        g(['KS KH KD', 'QS QH QD', 'AS JH 9C', 'AD JC 9H 2S']),
+      ),
+      isTrue,
+    );
+    // One rank higher is still too strong.
+    expect(
+      HandEvaluator.fourCardIsWeakest(
+        g(['QH KC AC', '4D 5S 6C', 'JS JC JH', '4S 5H 6D 7C']),
+      ),
+      isFalse,
     );
     // Against other players the full 4-card hand still plays.
     expect(

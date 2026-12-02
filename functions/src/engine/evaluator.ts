@@ -111,30 +111,34 @@ export function playOrder(groups: Card[][]): Card[][] {
 }
 
 /**
- * Strength of the best three cards of a 3- or 4-card group, valued as a 3-card
- * hand. A player's own 4-card group is held against their 3-card groups this way.
+ * Rank strength (suits ignored) of the best three cards of a 3- or 4-card
+ * group, valued as a 3-card hand. A player's own 4-card group is held against
+ * their 3-card groups this way, for every kind of hand.
  */
 export function bestThreeStrength(cards: Card[]): number {
-  if (cards.length === 3) return evaluate(cards).strength;
+  if (cards.length === 3) return rankStrength(evaluate(cards));
   let best = -1;
   for (let skip = 0; skip < cards.length; skip++) {
-    const s = evaluate(cards.filter((_, i) => i !== skip)).strength;
+    const s = rankStrength(evaluate(cards.filter((_, i) => i !== skip)));
     if (s > best) best = s;
   }
   return best;
 }
 
-/** True when the 4-card group, by its best three cards, is weaker than every 3-card group. */
+/**
+ * True when the 4-card group, by its best three cards, is no stronger than any
+ * 3-card group. Equal ranks are allowed; suits never count here.
+ */
 export function fourCardIsWeakest(groups: Card[][]): boolean {
   const quads = groups.filter((g) => g.length === 4);
   if (quads.length !== 1) return true;
   const q = bestThreeStrength(quads[0]);
-  return groups.filter((g) => g.length === 3).every((g) => evaluate(g).strength > q);
+  return groups.filter((g) => g.length === 3).every((g) => rankStrength(evaluate(g)) >= q);
 }
 
 /**
  * An arrangement of a 13-card hand whose 4-card group (by its best three cards)
- * is weaker than all three 3-card groups, in play order, or null if there is
+ * is no stronger than any 3-card group, in play order, or null if there is
  * none. Tries the weakest 4-card groups first.
  */
 export function fourCardWeakestArrangement(hand: Card[]): Card[][] | null {
@@ -143,7 +147,7 @@ export function fourCardWeakestArrangement(hand: Card[]): Card[][] | null {
   for (let a = 0; a < 13; a++) {
     for (let b = a + 1; b < 13; b++) {
       for (let c = b + 1; c < 13; c++) {
-        s3.set((1 << a) | (1 << b) | (1 << c), evaluate([hand[a], hand[b], hand[c]]).strength);
+        s3.set((1 << a) | (1 << b) | (1 << c), rankStrength(evaluate([hand[a], hand[b], hand[c]])));
       }
     }
   }
@@ -169,14 +173,14 @@ export function fourCardWeakestArrangement(hand: Card[]): Card[][] | null {
     for (let x = 1; x < 9; x++) {
       for (let y = x + 1; y < 9; y++) {
         const t1 = (1 << rest[0]) | (1 << rest[x]) | (1 << rest[y]);
-        if (s3.get(t1)! <= qs) continue;
+        if (s3.get(t1)! < qs) continue;
         const left = rest.filter((i) => !(t1 & (1 << i)));
         for (let u = 1; u < 6; u++) {
           for (let v = u + 1; v < 6; v++) {
             const t2 = (1 << left[0]) | (1 << left[u]) | (1 << left[v]);
-            if (s3.get(t2)! <= qs) continue;
+            if (s3.get(t2)! < qs) continue;
             const t3 = left.reduce((m, i) => (t2 & (1 << i) ? m : m | (1 << i)), 0);
-            if (s3.get(t3)! <= qs) continue;
+            if (s3.get(t3)! < qs) continue;
             return playOrder([cardsOf(t1), cardsOf(t2), cardsOf(t3), cardsOf(q)]);
           }
         }
