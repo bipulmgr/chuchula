@@ -1,18 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:online_backend/online_backend.dart';
 
 import '../../game/rules/bonuses.dart';
 import '../../game/models/game_state.dart';
 import '../../game/models/moves.dart';
 import '../../game/models/player_view.dart';
 import '../../game/state/game_session.dart';
-import 'firebase_config.dart';
 
 /// Public seat information stored on the room document.
 class RoomSeat {
@@ -58,10 +54,9 @@ class RoomInfo {
   final RoomStatus status;
   final List<RoomSeat> seats;
 
-  factory RoomInfo.fromSnapshot(DocumentSnapshot<Map<String, dynamic>> s) {
-    final d = s.data() ?? const {};
+  factory RoomInfo.fromMap(String id, Map<String, dynamic> d) {
     return RoomInfo(
-      id: s.id,
+      id: id,
       code: d['code'] as String? ?? '',
       hostUid: d['hostUid'] as String? ?? '',
       status: RoomStatus.values.firstWhere(
@@ -92,57 +87,34 @@ class OnlineException implements Exception {
 /// it calls Cloud Functions, which run the same rules engine (ported to
 /// TypeScript in functions/src) and write each player only their own view.
 class OnlineService {
-  OnlineService._(this._auth, this._db, this._functions);
+  OnlineService._(this._backend);
 
-  final FirebaseAuth _auth;
-  final FirebaseFirestore _db;
-  final FirebaseFunctions _functions;
+  final OnlineBackend _backend;
 
   static OnlineService? _instance;
 
   static Future<OnlineService> connect() async {
     if (_instance != null) return _instance!;
-    if (!FirebaseConfig.isConfigured) {
+    if (!OnlineBackend.isConfigured) {
       throw OnlineException('not-configured');
     }
-    if (Firebase.apps.isEmpty) {
-      await Firebase.initializeApp(options: FirebaseConfig.options);
+    try {
+      return _instance = OnlineService._(await OnlineBackend.connect());
+    } on BackendException catch (e) {
+      throw OnlineException(e.code, e.message);
     }
-    final auth = FirebaseAuth.instance;
-    final db = FirebaseFirestore.instance;
-    final functions = FirebaseFunctions.instanceFor(
-      region: FirebaseConfig.functionsRegion,
-    );
-    const emulator = FirebaseConfig.emulatorHost;
-    if (emulator.isNotEmpty) {
-      await auth.useAuthEmulator(emulator, 9099);
-      db.useFirestoreEmulator(emulator, 8080);
-      functions.useFunctionsEmulator(emulator, 5001);
-    }
-    if (auth.currentUser == null) {
-      await auth.signInAnonymously();
-    }
-    return _instance = OnlineService._(auth, db, functions);
   }
 
-  String get uid => _auth.currentUser!.uid;
+  String get uid => _backend.uid;
 
   Future<Map<String, dynamic>> _call(
     String name,
     Map<String, dynamic> data,
   ) async {
     try {
-      final r = await _functions
-          .httpsCallable(
-            name,
-            options: HttpsCallableOptions(timeout: const Duration(seconds: 20)),
-          )
-          .call<Map<String, dynamic>>(data);
-      return Map<String, dynamic>.from(r.data);
-    } on FirebaseFunctionsException catch (e) {
-      final details = e.details;
-      final reason = details is Map ? details['reason'] as String? : null;
-      throw OnlineException(reason ?? e.code, e.message);
+      return await _backend.call(name, data);
+    } on BackendException catch (e) {
+      throw OnlineException(e.code, e.message);
     }
   }
 
@@ -168,25 +140,17 @@ class OnlineService {
   Future<void> heartbeat(String roomId) =>
       _call('heartbeat', {'roomId': roomId});
 
-  Stream<RoomInfo> watchRoom(String roomId) => _db
-      .collection('rooms')
-      .doc(roomId)
-      .snapshots()
-      .where((s) => s.exists)
-      .map(RoomInfo.fromSnapshot);
+  Stream<RoomInfo> watchRoom(String roomId) => _backend
+      .watchDocument(['rooms', roomId])
+      .map((d) => RoomInfo.fromMap(roomId, d));
 
-  Stream<PlayerView> watchView(String roomId) => _db
-      .collection('rooms')
-      .doc(roomId)
-      .collection('views')
-      .doc(uid)
-      .snapshots()
-      .where((s) => s.exists && s.data()?['view'] is String)
+  Stream<PlayerView> watchView(String roomId) => _backend
+      .watchDocument(['rooms', roomId, 'views', uid])
+      .where((d) => d['view'] is String)
       // Stored as JSON text: Firestore cannot hold nested arrays.
       .map(
-        (s) => PlayerView.fromJson(
-          (jsonDecode(s.data()!['view'] as String) as Map)
-              .cast<String, dynamic>(),
+        (d) => PlayerView.fromJson(
+          (jsonDecode(d['view'] as String) as Map).cast<String, dynamic>(),
         ),
       );
 }

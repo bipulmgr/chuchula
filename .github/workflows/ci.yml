@@ -29,6 +29,16 @@ jobs:
         run: dart format --output=none --set-exit-if-changed $(git ls-files '*.dart')
       - run: flutter analyze
       - run: flutter test --reporter expanded
+      - name: Analyze and test with the Firebase online backend
+        # Store builds use the empty packages/online_backend. This checks
+        # that the app still builds against the real one, with the same API.
+        run: |
+          printf 'dependency_overrides:\n  online_backend:\n    path: packages/online_backend_firebase\n' > pubspec_overrides.yaml
+          flutter pub get
+          (cd packages/online_backend_firebase && flutter pub get && flutter analyze)
+          flutter analyze
+          flutter test
+          rm pubspec_overrides.yaml
 
   functions:
     name: Cloud Functions and Firestore rules
@@ -116,7 +126,9 @@ jobs:
             echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
             export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
           fi
-          ARGS=(--release)
+          # --obfuscate and --split-debug-info make the Dart code smaller
+          # (see docs/STORE_RELEASE.md, "Keeping the download small").
+          ARGS=(--release --obfuscate --split-debug-info=build/symbols)
           if [ -n "$APP_ENV" ]; then
             printf '%s\n' "$APP_ENV" > "$RUNNER_TEMP/app.env"
             ARGS+=(--dart-define-from-file="$RUNNER_TEMP/app.env")
@@ -150,6 +162,9 @@ jobs:
           if grep -vxE "$allowed" perms.txt; then
             echo "::error::Unexpected Android permission(s) above"; exit 1
           fi
+      - name: Download size report
+        # Per-device download size from the bundle (see tool/size_report.sh).
+        run: tool/size_report.sh dist/chuchula-release.aab
       - name: Enable KVM for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -178,7 +193,9 @@ jobs:
             echo "Release APK is still running 30 s after launch."
       - uses: actions/upload-artifact@v5
         # Only the release builds, kept for a week: the repository's
-        # artifact storage is small.
+        # artifact storage is small. A full artifact quota must not fail the
+        # build, so this step may fail without failing the job.
+        continue-on-error: true
         with:
           name: chuchula-apks
           path: |

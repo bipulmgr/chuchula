@@ -4,6 +4,10 @@ Online play needs your own Firebase project on the paid Blaze plan
 (Cloud Functions do not run on the free Spark plan). Without it the app
 still builds and runs, and the Online play button is hidden. Offline and Bluetooth play never need Firebase.
 
+The Firebase SDKs are left out of the app by default to keep the
+download small (about 1 MB less on Android, much more on iOS). Section 3
+says how to put them back in for an online build.
+
 ## 1. Create the project
 
 1. Create a project at <https://console.firebase.google.com>.
@@ -43,9 +47,27 @@ their runtime identity.
 
 ## 3. Build the app
 
+Online play lives in `packages/online_backend_firebase`. By default the app
+uses the empty `packages/online_backend` instead, which has no Firebase
+code. Turn online play on by creating `pubspec_overrides.yaml` in the
+repository root (it is git-ignored):
+
+```yaml
+dependency_overrides:
+  online_backend:
+    path: packages/online_backend_firebase
+```
+
+Then:
+
 ```sh
+flutter pub get
 flutter build apk --release --dart-define-from-file=.env
 ```
+
+Delete `pubspec_overrides.yaml` and run `flutter pub get` to go back to the
+small build. `pubspec.lock` changes while the override is in place, so
+don't commit it from an online build.
 
 ## Data model
 
