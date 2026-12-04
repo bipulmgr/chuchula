@@ -150,6 +150,9 @@ jobs:
           if grep -vxE "$allowed" perms.txt; then
             echo "::error::Unexpected Android permission(s) above"; exit 1
           fi
+      - name: Download size report
+        # Per-device download size from the bundle (see tool/size_report.sh).
+        run: tool/size_report.sh dist/chuchula-release.aab
       - name: Enable KVM for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -178,7 +181,9 @@ jobs:
             echo "Release APK is still running 30 s after launch."
       - uses: actions/upload-artifact@v5
         # Only the release builds, kept for a week: the repository's
-        # artifact storage is small.
+        # artifact storage is small. A full artifact quota must not fail the
+        # build, so this step may fail without failing the job.
+        continue-on-error: true
         with:
           name: chuchula-apks
           path: |
