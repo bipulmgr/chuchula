@@ -45,7 +45,8 @@ and everything else works.
 
    ```sh
    flutter build apk --release --dart-define-from-file=.env
-   flutter build appbundle --release --dart-define-from-file=.env   # for Play
+   flutter build appbundle --release --dart-define-from-file=.env \
+     --obfuscate --split-debug-info=build/symbols   # for Play
    ```
 
 Without a keystore, the release build is signed with the debug key and

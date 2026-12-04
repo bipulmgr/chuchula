@@ -16,6 +16,8 @@ analyzer:
     - functions/**
     - ios/**
     - macos/**
+    # Analyzed on its own in CI with pubspec_overrides.yaml (see ci.yml).
+    - packages/online_backend_firebase/**
 
 linter:
   # The lint rules applied to this project can be customized in the

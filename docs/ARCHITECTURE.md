@@ -12,11 +12,15 @@ lib/
   multiplayer/
     local/     Bluetooth host lobby, client session, line protocol
     bluetooth/ Platform channel to the Kotlin RFCOMM bridge
-    online/    Firebase client (callables + Firestore listeners)
+    online/    Online play client (rooms, moves, live views)
   features/    Screens: home, table, results, settings, lobbies, tutorial
   widgets/     Cards, felt, gold panels
   audio/       Music and sound effects
   persistence/ Settings, saved match, stats (shared_preferences)
+packages/
+  online_backend/           Empty default backend: no Firebase, online hidden
+  online_backend_firebase/  Same API on Firebase (Auth, Firestore, Functions);
+                            used via pubspec_overrides.yaml, see FIREBASE_SETUP
 functions/     Cloud Functions: TypeScript engine port, rooms, server bot
 android/       Android app, including BluetoothBridge.kt
 ```

@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:online_backend/online_backend.dart';
 
 import '../../app/providers.dart';
 import '../../core/localization/l10n.dart';
 import '../../core/theme/table_themes.dart';
-import '../../multiplayer/online/firebase_config.dart';
 import '../../multiplayer/online/online_service.dart';
 import '../../widgets/ornaments.dart';
 import '../table/table_screen.dart';
@@ -32,7 +32,7 @@ class _OnlineLobbyScreenState extends ConsumerState<OnlineLobbyScreen> {
   @override
   void initState() {
     super.initState();
-    if (FirebaseConfig.isConfigured) _connect();
+    if (OnlineBackend.isConfigured) _connect();
   }
 
   @override
@@ -150,7 +150,7 @@ class _OnlineLobbyScreenState extends ConsumerState<OnlineLobbyScreen> {
     final l = context.l10n;
     final theme = ref.watch(tableThemeProvider);
     Widget body;
-    if (!FirebaseConfig.isConfigured) {
+    if (!OnlineBackend.isConfigured) {
       body = _Message(
         theme: theme,
         icon: Icons.cloud_off,

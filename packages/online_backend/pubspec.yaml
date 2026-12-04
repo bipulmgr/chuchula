@@ -1,0 +1,10 @@
+name: online_backend
+description: >-
+  Online play backend for Chuchula. This is the default, empty copy: it has
+  no Firebase SDKs, so store builds stay small and online play is hidden.
+  packages/online_backend_firebase is the real one; see its README.
+publish_to: 'none'
+version: 1.0.0
+
+environment:
+  sdk: ^3.13.0

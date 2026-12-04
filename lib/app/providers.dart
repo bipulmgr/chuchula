@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:online_backend/online_backend.dart';
 
 import '../ads/match_end_ads.dart';
 import '../ads/rewarded_ads.dart';
@@ -7,7 +8,6 @@ import '../audio/audio_service.dart';
 import '../core/theme/table_themes.dart';
 import '../game/scoring/cash_points.dart';
 import '../multiplayer/bluetooth/bluetooth_platform.dart';
-import '../multiplayer/online/firebase_config.dart';
 import '../persistence/settings_repository.dart';
 
 /// Overridden in `main()` with the opened store.
@@ -58,10 +58,10 @@ class StatsNotifier extends Notifier<PlayerStats> {
   }
 }
 
-/// Whether this build has Firebase settings, so the Online play mode is
-/// shown. Overridden in tests.
+/// Whether this build includes the Firebase backend and has its settings,
+/// so the Online play mode is shown. Overridden in tests.
 final onlinePlayEnabledProvider = Provider<bool>(
-  (ref) => FirebaseConfig.isConfigured,
+  (ref) => OnlineBackend.isConfigured,
 );
 
 /// Overridden in tests with a fake.

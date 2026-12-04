@@ -23,6 +23,8 @@ import numpy as np
 SR = 44100
 OUT = os.path.join(os.path.dirname(__file__), '..', 'assets', 'audio')
 rng = np.random.default_rng(2026)
+MUSIC_RATE = 22050
+MUSIC_Q = 2
 
 
 def t(seconds):
@@ -120,7 +122,9 @@ def wood(freq, dur=0.08, gain=0.5):
     return gain * np.sin(2 * np.pi * freq * x) * env(len(x), 0.001, 0.012)
 
 
-def save(name, y, quality=4):
+def save(name, y, quality=4, rate=SR):
+    # Music is low-passed at 9 kHz, so it is encoded at 22.05 kHz (which
+    # keeps everything up to 11 kHz) to roughly halve the download size.
     peak = np.max(np.abs(y)) or 1.0
     y = (y / peak * 0.89 * 32767).astype(np.int16)
     os.makedirs(OUT, exist_ok=True)
@@ -134,7 +138,8 @@ def save(name, y, quality=4):
     dst = os.path.join(OUT, name + '.ogg')
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', path,
-                    '-c:a', 'libvorbis', '-q:a', str(quality), dst], check=True)
+                    '-ar', str(rate), '-c:a', 'libvorbis', '-q:a', str(quality),
+                    dst], check=True)
     os.remove(path)
     print('wrote', dst, os.path.getsize(dst), 'bytes')
 
@@ -211,7 +216,7 @@ def music():
     tail = y[n:]
     y = y[:n]
     y[: len(tail)] += tail
-    save('music_loop', lowpass(y, 9000), quality=3)
+    save('music_loop', lowpass(y, 9000), quality=MUSIC_Q, rate=MUSIC_RATE)
 
 
 def soft_sfx():
@@ -258,7 +263,7 @@ def loop(parts, length, name):
     tail = y[n:]
     y = y[:n]
     y[: len(tail)] += tail
-    save(name, lowpass(y, 9000), quality=3)
+    save(name, lowpass(y, 9000), quality=MUSIC_Q, rate=MUSIC_RATE)
 
 
 def music_festival():

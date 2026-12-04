@@ -37,8 +37,10 @@ Already done in the code:
 Firebase is needed **only for Online play**. Offline play against bots,
 Bluetooth play, cash points, the rewarded ad (AdMob, which pays you) and
 everything else run without it. The Online play button only appears in
-builds that have Firebase settings (`.env`). Without them it is hidden,
-the app never contacts Firebase, and nothing can be billed.
+builds that include the Firebase backend and have Firebase settings
+(`.env`). By default the Firebase code is not even in the app (that keeps
+the download small, see section 4.5), so Online play is hidden, the app
+never contacts Firebase, and nothing can be billed.
 
 Firebase's free **Spark** plan cannot run Cloud Functions, and the
 online game's server logic (dealing, checking moves, bots) runs there.
@@ -142,6 +144,9 @@ Skip this whole section for the free release above. Details and the data model a
    to the developer email on the store page). After any edit, run step 6's
    `build_privacy_page.py` and deploy `hosting` again.
 
+Online builds need the Firebase backend switched in first: see
+docs/FIREBASE_SETUP.md, section 3 (`pubspec_overrides.yaml`).
+
 **Check it works (YOU, two phones):** build with
 `flutter run --release --dart-define-from-file=.env` on both phones.
 Phone A taps **Play online > Create room**. Phone B enters the code and
@@ -233,9 +238,15 @@ keyPassword=...
 Then:
 
 ```sh
-flutter build appbundle --release --dart-define-from-file=.env
+flutter build appbundle --release --dart-define-from-file=.env \
+  --obfuscate --split-debug-info=build/symbols
 # -> build/app/outputs/bundle/release/app-release.aab
 ```
+
+`--obfuscate --split-debug-info` make the game code smaller (section 4.5).
+Keep the `build/symbols` folder of each version you upload: it turns
+crash stack traces back into readable ones
+(`flutter symbolize -i <trace file> -d build/symbols/app.android-arm64.symbols`).
 
 ### 4.3 Or let GitHub build it
 
@@ -261,6 +272,34 @@ certificate. It should name you, not "Android Debug".
 - From 31 August 2026, Google Play takes only apps that target Android 16
   (API 36). The CI log prints `targetSdkVersion`. It must say 36 or
   higher. Flutter 3.47 sets this for you.
+
+### 4.5 Keeping the download small
+
+Upload the `.aab`, never an APK. Play then sends each phone only the parts
+it needs (one CPU type, one screen density), so the download is far
+smaller than the `.aab` file. Most of the `.aab` is debug symbols and the
+R8 mapping, which Play keeps for crash reports and never sends to phones.
+
+What keeps it small, already set up in this repository:
+
+- **R8 code and resource shrinking** is on for release builds (Flutter's
+  default; keep rules in `android/app/proguard-rules.pro`).
+- **`--obfuscate --split-debug-info=build/symbols`** in the build command
+  shortens the compiled Dart code and moves its debug info out.
+- **No Firebase SDKs** unless you switch online play on
+  (docs/FIREBASE_SETUP.md, section 3).
+- **Fonts without hinting** (`scripts/subset_fonts.sh`) and **music at
+  22 kHz** (`scripts/generate_audio.py`). Icons are tree-shaken by Flutter.
+
+To see the real per-phone download size of a bundle:
+
+```sh
+tool/size_report.sh build/app/outputs/bundle/release/app-release.aab
+```
+
+It needs Java and prints the download size for each CPU type, plus the
+biggest files. CI prints the same report in the "Download size report"
+step of the Build APKs job.
 
 ## 5. Google Play Console (YOU)
 
@@ -475,7 +514,8 @@ can stay) and apply again after fixing what it points at.
 ### 6.2 Build and upload
 
 ```sh
-flutter build ipa --release --dart-define-from-file=.env
+flutter build ipa --release --dart-define-from-file=.env \
+  --obfuscate --split-debug-info=build/symbols
 # -> build/ios/ipa/Chuchula.ipa
 ```
 
