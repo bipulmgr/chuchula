@@ -5,7 +5,7 @@ Online play needs your own Firebase project on the paid Blaze plan
 still builds and runs, and the Online play button is hidden. Offline and Bluetooth play never need Firebase.
 
 The Firebase SDKs are left out of the app by default to keep the
-download small (about 1.5 MB less on Android, much more on iOS). Section 3
+download small (about 1 MB less on Android, much more on iOS). Section 3
 says how to put them back in for an online build.
 
 ## 1. Create the project

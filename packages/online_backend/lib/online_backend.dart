@@ -4,7 +4,7 @@
 /// empty copy unless `pubspec_overrides.yaml` points `online_backend` at
 /// `packages/online_backend_firebase`, which has the same API backed by
 /// Firebase. Leaving the Firebase SDKs out of the app makes the download
-/// about 1.5 MB smaller on Android and far more on iOS. See
+/// about 1 MB smaller on Android and far more on iOS. See
 /// docs/FIREBASE_SETUP.md, "Turning online play on".
 library;
 
